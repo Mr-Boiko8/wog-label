@@ -703,31 +703,19 @@ function delay(ms) {
 }
 
 
+
 async function writeBlePacket(data) {
   if (!x6Tx || !x6Device || !x6Device.gatt.connected) {
     throw new Error('Принтер не підключений');
   }
 
-  // Швидкий режим без очікування підтвердження
-  if (x6Tx.properties.writeWithoutResponse &&
-      x6Tx.writeValueWithoutResponse) {
-    await x6Tx.writeValueWithoutResponse(data);
-    return;
-  }
-
-  // Резервний режим із підтвердженням
-  if (x6Tx.properties.write &&
-      x6Tx.writeValueWithResponse) {
+  if (x6Tx.writeValueWithResponse) {
     await x6Tx.writeValueWithResponse(data);
-    return;
-  }
-
-  if (x6Tx.writeValue) {
+  } else if (x6Tx.writeValue) {
     await x6Tx.writeValue(data);
-    return;
+  } else {
+    throw new Error('Характеристика не підтримує запис');
   }
-
-  throw new Error('Характеристика не підтримує запис');
 }
 
 
