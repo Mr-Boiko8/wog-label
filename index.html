@@ -702,19 +702,34 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+
 async function writeBlePacket(data) {
   if (!x6Tx || !x6Device || !x6Device.gatt.connected) {
     throw new Error('Принтер не підключений');
   }
 
-  if (x6Tx.writeValueWithResponse) {
-    await x6Tx.writeValueWithResponse(data);
-  } else if (x6Tx.writeValue) {
-    await x6Tx.writeValue(data);
-  } else {
-    throw new Error('Характеристика не підтримує запис');
+  // Швидкий режим без очікування підтвердження
+  if (x6Tx.properties.writeWithoutResponse &&
+      x6Tx.writeValueWithoutResponse) {
+    await x6Tx.writeValueWithoutResponse(data);
+    return;
   }
+
+  // Резервний режим із підтвердженням
+  if (x6Tx.properties.write &&
+      x6Tx.writeValueWithResponse) {
+    await x6Tx.writeValueWithResponse(data);
+    return;
+  }
+
+  if (x6Tx.writeValue) {
+    await x6Tx.writeValue(data);
+    return;
+  }
+
+  throw new Error('Характеристика не підтримує запис');
 }
+
 
 async function sendLabel(product, manufacture, expiry) {
   const canvas = createLabelCanvas(product, manufacture, expiry);
