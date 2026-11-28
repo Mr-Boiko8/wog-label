@@ -1,0 +1,1024 @@
+
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#087b50">
+<title>WOG LABEL</title>
+
+<style>
+:root {
+  --green:#087b50;
+  --green2:#0b9b68;
+  --bg:#f3f6f4;
+  --white:#fff;
+  --text:#17251e;
+  --muted:#718078;
+  --border:#e0e9e3;
+  --red:#c0392b;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+header {
+  background:linear-gradient(120deg,#056b48,#0b9b68);
+  color:white;
+  padding:22px 18px 18px;
+}
+.brand {
+  font-size:25px;
+  font-weight:850;
+  letter-spacing:1px;
+}
+.subtitle { font-size:12px; opacity:.85; margin-top:3px; }
+main { max-width:760px; margin:auto; padding:15px 13px 35px; }
+.tabs {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:5px;
+  background:white;
+  border-radius:14px;
+  padding:5px;
+  margin-bottom:15px;
+  box-shadow:0 2px 10px #102d1910;
+}
+.tab {
+  border:0;
+  border-radius:10px;
+  padding:11px 2px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+  background:transparent;
+}
+.tab.active { background:#e4f4eb; color:var(--green); }
+.panel { display:none; }
+.panel.active { display:block; }
+.card {
+  background:white;
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:16px;
+  margin-bottom:13px;
+  box-shadow:0 2px 9px #102d1908;
+}
+h2 { font-size:17px; margin:0 0 14px; }
+label {
+  display:block;
+  font-size:12px;
+  font-weight:700;
+  color:#526158;
+  margin:12px 0 6px;
+}
+input,select {
+  width:100%;
+  border:1px solid #d8e3dc;
+  border-radius:10px;
+  background:white;
+  padding:12px;
+  font-size:15px;
+  color:var(--text);
+  min-height:45px;
+}
+button { cursor:pointer; }
+.btn {
+  border:0;
+  border-radius:11px;
+  padding:13px 15px;
+  background:var(--green);
+  color:white;
+  font-size:14px;
+  font-weight:750;
+  width:100%;
+  margin-top:10px;
+}
+.btn:disabled { opacity:.45; cursor:not-allowed; }
+.btn.secondary {
+  background:#e7f3ec;
+  color:var(--green);
+}
+.btn.danger { background:#fbe9e7; color:var(--red); }
+.row { display:flex; gap:10px; }
+.row > * { flex:1; min-width:0; }
+.filters {
+  display:flex;
+  gap:7px;
+  margin:10px 0;
+}
+.filter {
+  flex:1;
+  border:1px solid var(--border);
+  background:white;
+  color:#526158;
+  padding:9px 4px;
+  border-radius:9px;
+  font-size:12px;
+  font-weight:700;
+}
+.filter.active { background:#e4f4eb; color:var(--green); border-color:#b6dec7; }
+.product-list { max-height:370px; overflow:auto; }
+.product {
+  padding:12px 10px;
+  border-bottom:1px solid #edf1ee;
+  cursor:pointer;
+}
+.product:last-child { border-bottom:0; }
+.product.selected { background:#eaf6ef; border-radius:9px; }
+.product-name { font-size:14px; font-weight:750; }
+.product-meta { font-size:11px; color:var(--muted); margin-top:4px; }
+.pill {
+  display:inline-block;
+  padding:4px 7px;
+  border-radius:6px;
+  font-size:10px;
+  font-weight:750;
+  background:#edf3ef;
+  color:#52705e;
+  margin-right:5px;
+}
+.status {
+  background:#f1f5f2;
+  border-radius:10px;
+  padding:12px;
+  font-size:13px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.status.ok { background:#e6f5eb; color:#087342; }
+.status.error { background:#fcebea; color:#a52b24; }
+.status.warning { background:#fff4df; color:#805800; }
+.small { font-size:11px; color:var(--muted); line-height:1.5; }
+.selected-box {
+  padding:12px;
+  background:#edf7f0;
+  border:1px solid #d2e9d9;
+  border-radius:11px;
+  margin-top:10px;
+}
+.selected-box strong { color:var(--green); }
+.preview {
+  border:1px dashed #b8c8bd;
+  border-radius:10px;
+  padding:12px;
+  background:#fafcfb;
+  font-size:12px;
+  line-height:1.6;
+}
+.history-item {
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.history-item:last-child { border-bottom:0; }
+.history-title { font-weight:750; font-size:14px; }
+.history-meta { color:var(--muted); font-size:11px; line-height:1.6; margin-top:4px; }
+.progress {
+  height:8px;
+  background:#e7eee9;
+  border-radius:8px;
+  overflow:hidden;
+  margin-top:10px;
+}
+.progress > div {
+  height:100%;
+  width:0;
+  background:var(--green2);
+  transition:width .15s;
+}
+footer { text-align:center; color:#98a69d; font-size:10px; padding:15px; }
+</style>
+</head>
+
+<body>
+<header>
+  <div class="brand">WOG LABEL</div>
+  <div class="subtitle">Система друку етикеток термінів зберігання</div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="print">Друк</button>
+    <button class="tab" data-tab="products">Продукти</button>
+    <button class="tab" data-tab="history">Історія</button>
+    <button class="tab" data-tab="printer">Принтер</button>
+  </div>
+
+  <section class="panel active" id="panel-print">
+    <div class="card">
+      <h2>Вибір продукту</h2>
+      <input id="search" placeholder="Пошук продукту..." autocomplete="off">
+      <div class="filters">
+        <button class="filter active" data-filter="Усі">Усі</button>
+        <button class="filter" data-filter="Страва">Страва</button>
+        <button class="filter" data-filter="Інгредієнт">Інгредієнт</button>
+      </div>
+      <div class="product-list" id="productPicker">
+        <div class="small">Завантаження продуктів...</div>
+      </div>
+      <div class="selected-box" id="selectedBox">
+        Продукт не вибрано
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Параметри етикетки</h2>
+      <label for="manufacture">Дата та час виготовлення</label>
+      <input type="datetime-local" id="manufacture">
+
+      <label for="quantity">Кількість етикеток</label>
+      <input type="number" id="quantity" min="1" max="100" value="1">
+
+      <div class="preview" id="expiryPreview">
+        Спочатку вибери продукт.
+      </div>
+
+      <button class="btn" id="printButton" disabled>Надрукувати етикетки</button>
+      <button class="btn danger" id="stopButton" hidden>Зупинити друк</button>
+
+      <div class="progress"><div id="progressBar"></div></div>
+      <div class="small" id="printProgress"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-products">
+    <div class="card">
+      <h2>База продуктів</h2>
+      <div class="small">Дані завантажуються з аркуша «Терміни ГХ». Редагування тут не передбачено.</div>
+      <div id="productsFull" class="product-list" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-history">
+    <div class="card">
+      <h2>Історія друку</h2>
+      <button class="btn secondary" id="refreshHistory">Оновити історію</button>
+      <div id="historyList" style="margin-top:12px">
+        <div class="small">Завантаження...</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-printer">
+    <div class="card">
+      <h2>Bluetooth-принтер</h2>
+      <div class="status warning" id="bluetoothStatus">
+        Принтер не підключено.
+      </div>
+      <div class="small" id="printerInfo" style="margin-top:8px">
+        Модель: X6 FC
+      </div>
+      <button class="btn" id="connectButton">Підключити X6 FC</button>
+      <button class="btn secondary" id="testButton" disabled>Тестова етикетка</button>
+      <p class="small">
+        Потрібен браузер із підтримкою Web Bluetooth. Для iPhone використовуй Bluefy.
+        Вибирай BLE-пристрій принтера.
+      </p>
+    </div>
+    <div class="card">
+      <h2>Параметри друку</h2>
+      <div class="small">
+        Ширина: 384 точки (48 мм). Висота: 240 точок (30 мм).
+        Роздільна здатність: 203 DPI.
+      </div>
+    </div>
+  </section>
+
+  <div id="message" class="status" hidden></div>
+</main>
+
+<footer>WOG LABEL · Europe/Kyiv</footer>
+
+<script>
+'use strict';
+
+// API Google Apps Script
+const API_URL =
+  'https://script.google.com/macros/s/AKfycbzHQdqlJRTRXH6u6b8zICHC07JNAkT9yQE7yOU_SnpsECzkDXusudfPF1SiAQEMI-bG/exec';
+
+// BLE X6 FC / ISSC UART
+const X6_SERVICE = '49535343-fe7d-4ae5-8fa9-9fafd205e455';
+const X6_TX = '49535343-8841-43f4-a8d4-ecbe34729bb3';
+
+let products = [];
+let selectedProduct = null;
+let currentFilter = 'Усі';
+let x6Device = null;
+let x6Tx = null;
+let printing = false;
+let stopRequested = false;
+
+const $ = id => document.getElementById(id);
+
+function showMessage(message, error = false) {
+  const box = $('message');
+  box.hidden = false;
+  box.textContent = message;
+  box.className = 'status ' + (error ? 'error' : 'ok');
+}
+
+function setBluetoothStatus(message, type = 'warning') {
+  const box = $('bluetoothStatus');
+  box.textContent = message;
+  box.className = 'status ' + type;
+}
+
+function jsonp(action, params = {}) {
+  return new Promise((resolve, reject) => {
+    const callbackName = 'wogcb_' + Date.now() + '_' +
+      Math.floor(Math.random() * 100000);
+
+    const script = document.createElement('script');
+    const query = new URLSearchParams({
+      action,
+      ...params,
+      callback: callbackName
+    });
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error('Час очікування відповіді сервера вичерпано'));
+    }, 25000);
+
+    function cleanup() {
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    window[callbackName] = data => {
+      cleanup();
+
+      if (!data || data.ok !== true) {
+        reject(new Error(data && data.error ? data.error : 'Помилка API'));
+        return;
+      }
+
+      resolve(data);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Не вдалося звернутися до Google Apps Script'));
+    };
+
+    script.src = API_URL + '?' + query.toString();
+    document.body.appendChild(script);
+  });
+}
+
+async function loadProducts() {
+  $('productPicker').innerHTML = '<div class="small">Завантаження...</div>';
+
+  try {
+    const response = await jsonp('products');
+    products = response.data || [];
+
+    renderProducts();
+    renderFullProducts();
+
+    if (!products.length) {
+      $('productPicker').innerHTML =
+        '<div class="small">Продуктів не знайдено. Перевір таблицю.</div>';
+    }
+  } catch (error) {
+    $('productPicker').innerHTML =
+      '<div class="status error">' + escapeHtml(error.message) + '</div>';
+    showMessage('Помилка завантаження продуктів: ' + error.message, true);
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  })[char]);
+}
+
+function renderProducts() {
+  const search = $('search').value.trim().toLocaleLowerCase('uk');
+  const filtered = products.filter(product => {
+    const matchesSearch = product.name.toLocaleLowerCase('uk').includes(search);
+    const matchesType = currentFilter === 'Усі' || product.type === currentFilter;
+    return matchesSearch && matchesType;
+  });
+
+  $('productPicker').innerHTML = '';
+
+  if (!filtered.length) {
+    $('productPicker').innerHTML = '<div class="small">Нічого не знайдено.</div>';
+    return;
+  }
+
+  filtered.forEach(product => {
+    const item = document.createElement('div');
+    item.className = 'product' +
+      (selectedProduct && selectedProduct.row === product.row ? ' selected' : '');
+
+    item.innerHTML = `
+      <div class="product-name">${escapeHtml(product.name)}</div>
+      <div class="product-meta">
+        <span class="pill">${escapeHtml(product.type)}</span>
+        ${escapeHtml(product.term)} ${escapeHtml(product.unit)}
+      </div>`;
+
+    item.addEventListener('click', () => selectProduct(product));
+    $('productPicker').appendChild(item);
+  });
+}
+
+function renderFullProducts() {
+  $('productsFull').innerHTML = '';
+
+  products.forEach(product => {
+    const item = document.createElement('div');
+    item.className = 'product';
+    item.innerHTML = `
+      <div class="product-name">${escapeHtml(product.name)}</div>
+      <div class="product-meta">
+        ${escapeHtml(product.type)} ·
+        ${escapeHtml(product.term)} ${escapeHtml(product.unit)}
+      </div>`;
+    $('productsFull').appendChild(item);
+  });
+}
+
+function selectProduct(product) {
+  selectedProduct = product;
+
+  $('selectedBox').innerHTML = `
+    <strong>${escapeHtml(product.name)}</strong>
+    <div class="small">${escapeHtml(product.type)} ·
+    ${escapeHtml(product.term)} ${escapeHtml(product.unit)}</div>`;
+
+  $('printButton').disabled = !x6Tx || printing;
+  renderProducts();
+  calculateExpiry();
+}
+
+function addCalendarMonths(date, amount) {
+  const result = new Date(date);
+  const day = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + amount);
+
+  const lastDay = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0
+  ).getDate();
+
+  result.setDate(Math.min(day, lastDay));
+  return result;
+}
+
+function addCalendarYears(date, amount) {
+  const result = new Date(date);
+  const month = result.getMonth();
+  const day = result.getDate();
+
+  result.setDate(1);
+  result.setFullYear(result.getFullYear() + amount);
+  result.setMonth(month);
+
+  const lastDay = new Date(
+    result.getFullYear(),
+    month + 1,
+    0
+  ).getDate();
+
+  result.setDate(Math.min(day, lastDay));
+  return result;
+}
+
+function getExpiryDate(product, manufacture) {
+  const result = new Date(manufacture);
+
+  switch (product.unit) {
+    case 'години':
+      result.setTime(result.getTime() + product.term * 3600000);
+      break;
+    case 'дні':
+      result.setDate(result.getDate() + product.term);
+      break;
+    case 'місяці':
+      return addCalendarMonths(result, product.term);
+    case 'роки':
+      return addCalendarYears(result, product.term);
+    default:
+      throw new Error('Невідома одиниця терміну');
+  }
+
+  return result;
+}
+
+function pad(number) {
+  return String(number).padStart(2, '0');
+}
+
+function formatDate(date) {
+  return pad(date.getDate()) + '.' +
+    pad(date.getMonth() + 1) + '.' +
+    date.getFullYear();
+}
+
+function formatTime(date) {
+  return pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+
+function toLocalInputValue(date) {
+  return date.getFullYear() + '-' +
+    pad(date.getMonth() + 1) + '-' +
+    pad(date.getDate()) + 'T' +
+    pad(date.getHours()) + ':' +
+    pad(date.getMinutes());
+}
+
+function calculateExpiry() {
+  if (!selectedProduct) {
+    $('expiryPreview').textContent = 'Спочатку вибери продукт.';
+    return null;
+  }
+
+  const value = $('manufacture').value;
+  if (!value) return null;
+
+  const manufacture = new Date(value);
+  if (Number.isNaN(manufacture.getTime())) return null;
+
+  const expiry = getExpiryDate(selectedProduct, manufacture);
+  const dateOnly = ['місяці', 'роки'].includes(selectedProduct.unit);
+
+  $('expiryPreview').innerHTML = `
+    <strong>ВИГОТОВЛЕНО:</strong>
+    ${formatDate(manufacture)} ${formatTime(manufacture)}<br>
+    <strong>ВЖИТИ ДО:</strong>
+    ${formatDate(expiry)} ${dateOnly ? '' : formatTime(expiry)}<br>
+    <strong>ТЕРМІН:</strong>
+    ${escapeHtml(selectedProduct.term)} ${escapeHtml(selectedProduct.unit)}`;
+
+  return { manufacture, expiry };
+}
+
+// Створення монохромної етикетки 384 × 240
+function createLabelCanvas(product, manufacture, expiry) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384;
+  canvas.height = 240;
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, 384, 240);
+  ctx.fillStyle = '#000';
+  ctx.textBaseline = 'top';
+
+  function fitFont(text, maxWidth, startSize, weight = 'bold') {
+    let size = startSize;
+    while (size > 12) {
+      ctx.font = `${weight} ${size}px Arial`;
+      if (ctx.measureText(text).width <= maxWidth) break;
+      size--;
+    }
+    return size;
+  }
+
+  function drawWrapped(text, x, y, maxWidth, fontSize, maxLines) {
+    ctx.font = `bold ${fontSize}px Arial`;
+    const words = String(text).split(/\s+/);
+    let lines = [];
+    let line = '';
+
+    for (const word of words) {
+      const test = line ? line + ' ' + word : word;
+
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      let last = lines[maxLines - 1];
+      while (ctx.measureText(last + '…').width > maxWidth && last.length > 1) {
+        last = last.slice(0, -1);
+      }
+      lines[maxLines - 1] = last + '…';
+    }
+
+    lines.forEach((textLine, index) => {
+      ctx.fillText(textLine, x, y + index * (fontSize + 3));
+    });
+
+    return lines.length * (fontSize + 3);
+  }
+
+  let y = 10;
+  const nameSize = fitFont(product.name, 360, 25);
+  const nameHeight = drawWrapped(product.name, 12, y, 360, nameSize, 2);
+  y += nameHeight + 8;
+
+  ctx.fillRect(10, y, 364, 2);
+  y += 9;
+
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText('ВИГОТОВЛЕНО:', 12, y);
+  ctx.font = 'bold 18px Arial';
+  ctx.fillText(
+    formatDate(manufacture) + ' ' + formatTime(manufacture),
+    12, y + 21
+  );
+  y += 57;
+
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText('ВЖИТИ ДО:', 12, y);
+  ctx.font = 'bold 21px Arial';
+
+  const dateOnly = ['місяці', 'роки'].includes(product.unit);
+  const expiryText = formatDate(expiry) +
+    (dateOnly ? '' : ' ' + formatTime(expiry));
+
+  const expirySize = fitFont(expiryText, 360, 21);
+  ctx.font = `bold ${expirySize}px Arial`;
+  ctx.fillText(expiryText, 12, y + 21);
+  y += 55;
+
+  ctx.fillRect(10, y, 364, 2);
+  y += 8;
+
+  ctx.font = 'bold 17px Arial';
+  ctx.fillText(
+    'ТЕРМІН: ' + product.term + ' ' + product.unit,
+    12, y
+  );
+
+  return canvas;
+}
+
+// Кожен рядок: 8 байтів заголовка + 48 байтів растрових даних
+function canvasToPackedRows(canvas) {
+  const ctx = canvas.getContext('2d');
+  const image = ctx.getImageData(0, 0, 384, 240);
+  const rows = [];
+
+  for (let y = 0; y < 240; y++) {
+    const packet = new Uint8Array(56);
+
+    packet.set([
+      0x1d, 0x76, 0x30, 0x00,
+      0x30, 0x00, 0x01, 0x00
+    ], 0);
+
+    for (let x = 0; x < 384; x++) {
+      const index = (y * 384 + x) * 4;
+      const r = image.data[index];
+      const g = image.data[index + 1];
+      const b = image.data[index + 2];
+
+      const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+
+      if (luminance < 160) {
+        const byteIndex = 8 + Math.floor(x / 8);
+        packet[byteIndex] |= (0x80 >> (x % 8));
+      }
+    }
+
+    rows.push(packet);
+  }
+
+  return rows;
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function writeBlePacket(data) {
+  if (!x6Tx || !x6Device || !x6Device.gatt.connected) {
+    throw new Error('Принтер не підключений');
+  }
+
+  if (x6Tx.writeValueWithResponse) {
+    await x6Tx.writeValueWithResponse(data);
+  } else if (x6Tx.writeValue) {
+    await x6Tx.writeValue(data);
+  } else {
+    throw new Error('Характеристика не підтримує запис');
+  }
+}
+
+async function sendLabel(product, manufacture, expiry) {
+  const canvas = createLabelCanvas(product, manufacture, expiry);
+  const rows = canvasToPackedRows(canvas);
+
+  // Щільність друку, ініціалізація
+  await writeBlePacket(new Uint8Array([0x1d, 0x49, 0xf0, 25]));
+  await writeBlePacket(new Uint8Array([0x1b, 0x40]));
+
+  for (let i = 0; i < rows.length; i++) {
+    if (stopRequested) {
+      throw new Error('Друк зупинено користувачем');
+    }
+
+    await writeBlePacket(rows[i]);
+
+    if (i % 20 === 0) {
+      $('printProgress').textContent =
+        'Передача рядків: ' + (i + 1) + ' / 240';
+    }
+  }
+
+  await writeBlePacket(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]));
+  await delay(300);
+}
+
+async function connectX6() {
+  const button = $('connectButton');
+
+  try {
+    if (!navigator.bluetooth) {
+      throw new Error('Web Bluetooth недоступний. Перевір Bluefy.');
+    }
+
+    button.disabled = true;
+    setBluetoothStatus('Вибери X6 FC у вікні Bluetooth...');
+
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [X6_SERVICE] }],
+      optionalServices: [X6_SERVICE]
+    });
+
+    x6Device = device;
+    setBluetoothStatus('Пристрій вибрано. Встановлюємо GATT-з’єднання...');
+
+    const server = await device.gatt.connect();
+
+    setBluetoothStatus('З’єднання встановлено. Шукаємо BLE-сервіс...');
+
+    const service = await server.getPrimaryService(X6_SERVICE);
+
+    setBluetoothStatus('Сервіс знайдено. Отримуємо канал друку...');
+
+    x6Tx = await service.getCharacteristic(X6_TX);
+
+    $('printerInfo').textContent = 'Підключено: ' + (device.name || 'X6 FC');
+    setBluetoothStatus('Підключено до X6 FC', 'ok');
+
+    button.textContent = 'Відключити принтер';
+    $('testButton').disabled = false;
+    $('printButton').disabled = !selectedProduct;
+
+    device.addEventListener('gattserverdisconnected', () => {
+      x6Tx = null;
+      $('printerInfo').textContent = 'X6 FC — немає з’єднання';
+      setBluetoothStatus('Принтер відключено', 'error');
+      button.textContent = 'Підключити X6 FC';
+      $('testButton').disabled = true;
+      $('printButton').disabled = true;
+    });
+
+    showMessage('Bluetooth-з’єднання з X6 FC встановлено.');
+
+  } catch (error) {
+    console.error('X6 connection error:', error);
+    x6Tx = null;
+    x6Device = null;
+    setBluetoothStatus(
+      'Помилка підключення: ' + error.name + ' — ' + error.message,
+      'error'
+    );
+    showMessage('Не вдалося підключити X6 FC: ' + error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function disconnectX6() {
+  if (x6Device && x6Device.gatt && x6Device.gatt.connected) {
+    x6Device.gatt.disconnect();
+  }
+
+  x6Tx = null;
+  $('connectButton').textContent = 'Підключити X6 FC';
+  $('testButton').disabled = true;
+  $('printButton').disabled = true;
+  setBluetoothStatus('Принтер відключено');
+}
+
+async function testPrint() {
+  if (!x6Tx) return;
+
+  try {
+    $('testButton').disabled = true;
+
+    const manufacture = new Date();
+    const expiry = new Date(manufacture.getTime() + 24 * 3600000);
+
+    await sendLabel(
+      { name: 'WOG LABEL TEST', term: 24, unit: 'години' },
+      manufacture,
+      expiry
+    );
+
+    showMessage('Дані тестової етикетки передано Bluetooth. Фізичний друк не підтверджено.');
+  } catch (error) {
+    showMessage('Помилка тестового друку: ' + error.message, true);
+  } finally {
+    $('testButton').disabled = !x6Tx;
+  }
+}
+
+async function startPrint() {
+  if (printing || !selectedProduct || !x6Tx) return;
+
+  const quantity = Number($('quantity').value);
+
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    showMessage('Кількість копій має бути від 1 до 100.', true);
+    return;
+  }
+
+  const calculated = calculateExpiry();
+  if (!calculated) {
+    showMessage('Перевір дату та час виготовлення.', true);
+    return;
+  }
+
+  printing = true;
+  stopRequested = false;
+
+  $('printButton').disabled = true;
+  $('stopButton').hidden = false;
+  $('printProgress').textContent = 'Починаємо друк...';
+
+  let completed = 0;
+  let status = 'Передано Bluetooth; фізичний друк не підтверджено';
+
+  const operationId = 'WOG-' + Date.now() + '-' +
+    Math.random().toString(36).slice(2, 9);
+
+  try {
+    for (let i = 0; i < quantity; i++) {
+      if (stopRequested) break;
+
+      $('printProgress').textContent =
+        'Друк етикетки ' + (i + 1) + ' з ' + quantity;
+
+      await sendLabel(
+        selectedProduct,
+        calculated.manufacture,
+        calculated.expiry
+      );
+
+      completed++;
+
+      $('progressBar').style.width =
+        (completed / quantity * 100) + '%';
+    }
+
+    if (stopRequested) {
+      status = 'Зупинено користувачем; передано копій: ' + completed;
+    }
+
+    $('printProgress').textContent =
+      'Передано: ' + completed + ' з ' + quantity;
+
+  } catch (error) {
+    status = 'Помилка передачі Bluetooth: ' + error.message +
+      '; передано копій: ' + completed;
+
+    showMessage(status, true);
+
+  } finally {
+    try {
+      await jsonp('saveHistory', {
+        operationId,
+        name: selectedProduct.name,
+        type: selectedProduct.type,
+        term: String(selectedProduct.term),
+        unit: selectedProduct.unit,
+        manufactureDate: toLocalInputValue(calculated.manufacture).slice(0, 10),
+        manufactureTime: formatTime(calculated.manufacture),
+        expiryDate: toLocalInputValue(calculated.expiry).slice(0, 10),
+        expiryTime: formatTime(calculated.expiry),
+        quantity: String(completed),
+        device: x6Device ? (x6Device.name || 'X6 FC') : 'X6 FC',
+        status
+      });
+
+      await loadHistory();
+    } catch (historyError) {
+      showMessage(
+        'Передачу завершено, але історію не збережено: ' +
+        historyError.message,
+        true
+      );
+    }
+
+    printing = false;
+    $('stopButton').hidden = true;
+    $('printButton').disabled = !x6Tx || !selectedProduct;
+  }
+}
+
+async function loadHistory() {
+  $('historyList').innerHTML = '<div class="small">Завантаження...</div>';
+
+  try {
+    const response = await jsonp('history');
+    const history = response.data || [];
+
+    $('historyList').innerHTML = '';
+
+    if (!history.length) {
+      $('historyList').innerHTML =
+        '<div class="small">Історія поки порожня.</div>';
+      return;
+    }
+
+    history.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+
+      div.innerHTML = `
+        <div class="history-title">${escapeHtml(item.name)}</div>
+        <div class="history-meta">
+          ${escapeHtml(item.printedAt)}<br>
+          ${escapeHtml(item.type)} · ${escapeHtml(item.term)}
+          ${escapeHtml(item.unit)} · Копій: ${escapeHtml(item.quantity)}<br>
+          Виготовлено: ${escapeHtml(item.manufactureDate)}
+          ${escapeHtml(item.manufactureTime)}<br>
+          Вжити до: ${escapeHtml(item.expiryDate)}
+          ${escapeHtml(item.expiryTime)}<br>
+          Пристрій: ${escapeHtml(item.device)}<br>
+          Статус: ${escapeHtml(item.status)}
+        </div>`;
+
+      $('historyList').appendChild(div);
+    });
+
+  } catch (error) {
+    $('historyList').innerHTML =
+      '<div class="status error">' + escapeHtml(error.message) + '</div>';
+  }
+}
+
+// Перемикання вкладок
+document.querySelectorAll('.tab').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+
+    button.classList.add('active');
+    $('panel-' + button.dataset.tab).classList.add('active');
+
+    if (button.dataset.tab === 'history') loadHistory();
+    if (button.dataset.tab === 'products') renderFullProducts();
+  });
+});
+
+document.querySelectorAll('.filter').forEach(button => {
+  button.addEventListener('click', () => {
+    document.querySelectorAll('.filter').forEach(b => b.classList.remove('active'));
+    button.classList.add('active');
+    currentFilter = button.dataset.filter;
+    renderProducts();
+  });
+});
+
+$('search').addEventListener('input', renderProducts);
+$('manufacture').addEventListener('change', calculateExpiry);
+$('quantity').addEventListener('change', () => {
+  const value = Math.max(1, Math.min(100, Number($('quantity').value) || 1));
+  $('quantity').value = value;
+});
+$('connectButton').addEventListener('click', () => {
+  if (x6Device && x6Device.gatt && x6Device.gatt.connected) {
+    disconnectX6();
+  } else {
+    connectX6();
+  }
+});
+$('testButton').addEventListener('click', testPrint);
+$('printButton').addEventListener('click', startPrint);
+$('stopButton').addEventListener('click', () => {
+  stopRequested = true;
+  $('printProgress').textContent = 'Зупиняємо після поточного рядка...';
+});
+$('refreshHistory').addEventListener('click', loadHistory);
+
+// Початкові значення
+$('manufacture').value = toLocalInputValue(new Date());
+loadProducts();
+</script>
+</body>
+</html>
