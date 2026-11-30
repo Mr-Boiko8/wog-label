@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -122,6 +121,9 @@ button { cursor:pointer; }
 }
 .filter.active { background:#e4f4eb; color:var(--green); border-color:#b6dec7; }
 .product-list { max-height:370px; overflow:auto; }
+#productPicker { max-height:232px; -webkit-overflow-scrolling:touch; }
+#expiryPreview { text-align:center; }
+#expiryPreview canvas { max-width:100%; border:1px solid #b8c8bd; background:#fff; }
 .product {
   padding:12px 10px;
   border-bottom:1px solid #edf1ee;
@@ -227,7 +229,10 @@ footer { text-align:center; color:#98a69d; font-size:10px; padding:15px; }
     <div class="card">
       <h2>Параметри етикетки</h2>
       <label for="manufacture">Дата та час виготовлення</label>
-      <input type="datetime-local" id="manufacture">
+      <div class="row">
+        <input type="datetime-local" id="manufacture">
+        <button class="btn secondary" id="nowButton" style="flex:0 0 90px;margin-top:0">Зараз</button>
+      </div>
 
       <label for="quantity">Кількість етикеток</label>
       <input type="number" id="quantity" min="1" max="100" value="1">
@@ -279,11 +284,27 @@ footer { text-align:center; color:#98a69d; font-size:10px; padding:15px; }
       </p>
     </div>
     <div class="card">
-      <h2>Параметри друку</h2>
-      <div class="small">
-        Ширина: 384 точки (48 мм). Висота: 240 точок (30 мм).
-        Роздільна здатність: 203 DPI.
+      <h2>Етикетка та калібрування</h2>
+      <label for="preset">Розмір (ширина × висота)</label>
+      <select id="preset">
+        <option value="24x14">24 × 14 мм</option>
+        <option value="26x16">26 × 16 мм</option>
+        <option value="custom">Свій розмір</option>
+      </select>
+      <div class="row">
+        <div><label for="labelW">Ширина, мм</label><input type="number" id="labelW" min="20" max="48" step="0.5"></div>
+        <div><label for="labelH">Висота, мм</label><input type="number" id="labelH" min="12" max="40" step="0.5"></div>
       </div>
+      <div class="row">
+        <div><label for="labelGap">Проміжок, мм</label><input type="number" id="labelGap" min="0" max="10" step="0.125"></div>
+        <div><label for="labelShift">Зсув вправо (+) / вліво (−), мм</label><input type="number" id="labelShift" min="-14" max="14" step="0.5"></div>
+      </div>
+      <button class="btn secondary" id="frameButton" disabled>Надрукувати 3 рамки</button>
+      <div class="row">
+        <button class="btn secondary feed" data-dots="8" disabled>Підсунути 1 мм</button>
+        <button class="btn secondary feed" data-dots="1" disabled>Підсунути 0,125 мм</button>
+      </div>
+      <p class="small">Крок однієї етикетки = висота + проміжок. Папір назад не повертається.</p>
     </div>
   </section>
 
@@ -310,6 +331,14 @@ let x6Device = null;
 let x6Tx = null;
 let printing = false;
 let stopRequested = false;
+let manualTime = false;
+let userClosed = false;
+let reconnecting = false;
+
+// Розміри етикетки зберігаються на пристрої
+const label = { w: 24, h: 14, gap: 2, shift: 0 };
+try { Object.assign(label, JSON.parse(localStorage.getItem('wogLabel') || '{}')); } catch (e) {}
+const dots = mm => Math.round(mm * 8); // 8 точок = 1 мм
 
 const $ = id => document.getElementById(id);
 
@@ -458,6 +487,8 @@ function selectProduct(product) {
     ${escapeHtml(product.term)} ${escapeHtml(product.unit)}</div>`;
 
   $('printButton').disabled = !x6Tx || printing;
+  manualTime = false;
+  refreshNow();
   renderProducts();
   calculateExpiry();
 }
@@ -555,146 +586,118 @@ function calculateExpiry() {
   const expiry = getExpiryDate(selectedProduct, manufacture);
   const dateOnly = ['місяці', 'роки'].includes(selectedProduct.unit);
 
-  $('expiryPreview').innerHTML = `
-    <strong>ВИГОТОВЛЕНО:</strong>
-    ${formatDate(manufacture)} ${formatTime(manufacture)}<br>
-    <strong>ВЖИТИ ДО:</strong>
-    ${formatDate(expiry)} ${dateOnly ? '' : formatTime(expiry)}<br>
-    <strong>ТЕРМІН:</strong>
-    ${escapeHtml(selectedProduct.term)} ${escapeHtml(selectedProduct.unit)}`;
+  const canvas = createLabelCanvas(selectedProduct, manufacture, expiry);
+  canvas.style.width = (label.w * 9) + 'px';
+  $('expiryPreview').replaceChildren(canvas);
 
   return { manufacture, expiry };
 }
 
-// Створення монохромної етикетки 384 × 240
+// Етикетка точно за розміром; базовий макет 192 × 112 точок (24 × 14 мм)
 function createLabelCanvas(product, manufacture, expiry) {
   const canvas = document.createElement('canvas');
-  canvas.width = 384;
-  canvas.height = 240;
+  canvas.width = dots(label.w);
+  canvas.height = dots(label.h);
 
   const ctx = canvas.getContext('2d');
+  const k = Math.min(canvas.width / 192, canvas.height / 112);
+  const max = canvas.width - 8;
   ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, 384, 240);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = '#000';
   ctx.textBaseline = 'top';
+  ctx.textAlign = 'center';
 
-  function fitFont(text, maxWidth, startSize, weight = 'bold') {
-    let size = startSize;
-    while (size > 12) {
-      ctx.font = `${weight} ${size}px Arial`;
-      if (ctx.measureText(text).width <= maxWidth) break;
-      size--;
-    }
-    return size;
-  }
+  const font = size => { ctx.font = `bold ${size}px Arial`; };
 
-  function drawWrapped(text, x, y, maxWidth, fontSize, maxLines) {
-    ctx.font = `bold ${fontSize}px Arial`;
-    const words = String(text).split(/\s+/);
-    let lines = [];
+  function wrap(text) {
+    const lines = [];
     let line = '';
-
-    for (const word of words) {
+    for (const word of String(text).split(/\s+/).filter(Boolean)) {
       const test = line ? line + ' ' + word : word;
-
-      if (ctx.measureText(test).width > maxWidth && line) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = test;
+      if (ctx.measureText(test).width <= max) { line = test; continue; }
+      if (line) lines.push(line);
+      line = '';
+      for (const char of word) {
+        if (line && ctx.measureText(line + char).width > max) { lines.push(line); line = ''; }
+        line += char;
       }
     }
     if (line) lines.push(line);
-
-    if (lines.length > maxLines) {
-      lines = lines.slice(0, maxLines);
-      let last = lines[maxLines - 1];
-      while (ctx.measureText(last + '…').width > maxWidth && last.length > 1) {
-        last = last.slice(0, -1);
-      }
-      lines[maxLines - 1] = last + '…';
-    }
-
-    lines.forEach((textLine, index) => {
-      ctx.fillText(textLine, x, y + index * (fontSize + 3));
-    });
-
-    return lines.length * (fontSize + 3);
+    return lines;
   }
 
-  let y = 10;
-  const nameSize = fitFont(product.name, 360, 25);
-  const nameHeight = drawWrapped(product.name, 12, y, 360, nameSize, 2);
-  y += nameHeight + 8;
+  // Назва: зменшуємо шрифт, доки не вміститься у два рядки
+  let size = Math.round(21 * k);
+  const minSize = Math.round(15 * k);
+  font(size);
+  let lines = wrap(product.name);
+  while (size > minSize && lines.length > 2) { font(--size); lines = wrap(product.name); }
+  if (lines.length > 2) {
+    lines = lines.slice(0, 2);
+    while (lines[1] && ctx.measureText(lines[1] + '…').width > max) lines[1] = lines[1].slice(0, -1);
+    lines[1] += '…';
+  }
 
-  ctx.fillRect(10, y, 364, 2);
-  y += 9;
+  const top = Math.max(0, Math.floor((canvas.height - 110 * k) / 2));
+  const at = y => top + Math.round(y * k);
+  const center = canvas.width / 2;
+  const nameY = lines.length === 1 ? 11 : 0;
+  lines.forEach((line, i) => ctx.fillText(line, center, at(nameY + i * 22)));
+  ctx.fillRect(4, at(46), max, 2);
 
-  ctx.font = 'bold 17px Arial';
-  ctx.fillText('ВИГОТОВЛЕНО:', 12, y);
-  ctx.font = 'bold 18px Arial';
-  ctx.fillText(
-    formatDate(manufacture) + ' ' + formatTime(manufacture),
-    12, y + 21
-  );
-  y += 57;
-
-  ctx.font = 'bold 17px Arial';
-  ctx.fillText('ВЖИТИ ДО:', 12, y);
-  ctx.font = 'bold 21px Arial';
+  function row(text, y, startSize) {
+    let s = Math.round(startSize * k);
+    font(s);
+    while (s > 10 && ctx.measureText(text).width > max) font(--s);
+    ctx.fillText(text, center, at(y), max);
+  }
 
   const dateOnly = ['місяці', 'роки'].includes(product.unit);
-  const expiryText = formatDate(expiry) +
-    (dateOnly ? '' : ' ' + formatTime(expiry));
+  const stamp = d => formatDate(d).replace(/\d\d(\d\d)$/, '$1') +
+    (dateOnly ? '' : ' ' + formatTime(d));
 
-  const expirySize = fitFont(expiryText, 360, 21);
-  ctx.font = `bold ${expirySize}px Arial`;
-  ctx.fillText(expiryText, 12, y + 21);
-  y += 55;
-
-  ctx.fillRect(10, y, 364, 2);
-  y += 8;
-
-  ctx.font = 'bold 17px Arial';
-  ctx.fillText(
-    'ТЕРМІН: ' + product.term + ' ' + product.unit,
-    12, y
-  );
+  row('Вигот: ' + stamp(manufacture), 51, 17);
+  row('ДО: ' + stamp(expiry), 71, 22);
+  row('Термін: ' + product.term + ' ' + product.unit, 95, 15);
 
   return canvas;
+}
+
+// Ставимо етикетку по центру смуги 48 мм і додаємо проміжок
+function placeOnStrip(labelCanvas) {
+  const strip = document.createElement('canvas');
+  strip.width = 384;
+  strip.height = dots(label.h) + dots(label.gap);
+  const ctx = strip.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, strip.width, strip.height);
+  const x = Math.round((384 - labelCanvas.width) / 2) + dots(label.shift);
+  ctx.drawImage(labelCanvas, Math.max(0, Math.min(384 - labelCanvas.width, x)), 0);
+  return strip;
 }
 
 // Кожен рядок: 8 байтів заголовка + 48 байтів растрових даних
 function canvasToPackedRows(canvas) {
   const ctx = canvas.getContext('2d');
-  const image = ctx.getImageData(0, 0, 384, 240);
+  const image = ctx.getImageData(0, 0, 384, canvas.height);
   const rows = [];
 
-  for (let y = 0; y < 240; y++) {
+  for (let y = 0; y < canvas.height; y++) {
     const packet = new Uint8Array(56);
-
-    packet.set([
-      0x1d, 0x76, 0x30, 0x00,
-      0x30, 0x00, 0x01, 0x00
-    ], 0);
+    packet.set([0x1d, 0x76, 0x30, 0x00, 0x30, 0x00, 0x01, 0x00], 0);
 
     for (let x = 0; x < 384; x++) {
       const index = (y * 384 + x) * 4;
-      const r = image.data[index];
-      const g = image.data[index + 1];
-      const b = image.data[index + 2];
-
-      const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+      const luminance = 0.299 * image.data[index] +
+        0.587 * image.data[index + 1] + 0.114 * image.data[index + 2];
 
       if (luminance < 160) {
-        const byteIndex = 8 + Math.floor(x / 8);
-        packet[byteIndex] |= (0x80 >> (x % 8));
+        packet[8 + Math.floor(x / 8)] |= (0x80 >> (x % 8));
       }
     }
-
     rows.push(packet);
   }
-
   return rows;
 }
 
@@ -719,29 +722,117 @@ async function writeBlePacket(data) {
 }
 
 
-async function sendLabel(product, manufacture, expiry) {
-  const canvas = createLabelCanvas(product, manufacture, expiry);
-  const rows = canvasToPackedRows(canvas);
-
+async function sendRows(rows) {
   // Щільність друку, ініціалізація
   await writeBlePacket(new Uint8Array([0x1d, 0x49, 0xf0, 25]));
   await writeBlePacket(new Uint8Array([0x1b, 0x40]));
 
   for (let i = 0; i < rows.length; i++) {
-    if (stopRequested) {
-      throw new Error('Друк зупинено користувачем');
-    }
-
     await writeBlePacket(rows[i]);
-
     if (i % 20 === 0) {
       $('printProgress').textContent =
-        'Передача рядків: ' + (i + 1) + ' / 240';
+        'Передача рядків: ' + (i + 1) + ' / ' + rows.length;
     }
   }
-
-  await writeBlePacket(new Uint8Array([0x0a, 0x0a, 0x0a, 0x0a]));
+  // Без додаткових переводів рядка: інакше етикетки "пливуть"
   await delay(300);
+}
+
+async function sendLabel(product, manufacture, expiry) {
+  const strip = placeOnStrip(createLabelCanvas(product, manufacture, expiry));
+  await sendRows(canvasToPackedRows(strip));
+}
+
+function setPrinterButtons() {
+  const off = !x6Tx || printing;
+  $('testButton').disabled = off;
+  $('frameButton').disabled = off;
+  document.querySelectorAll('.feed').forEach(b => { b.disabled = off; });
+  $('printButton').disabled = off || !selectedProduct;
+}
+
+// Тест, рамки та підсування не можуть накладатися на друк
+async function runPrinterJob(job, doneText) {
+  if (printing || !x6Tx) return;
+  printing = true;
+  setPrinterButtons();
+  try {
+    await job();
+    showMessage(doneText);
+  } catch (error) {
+    showMessage('Помилка: ' + error.message, true);
+  } finally {
+    printing = false;
+    setPrinterButtons();
+  }
+}
+
+function printFrames() {
+  return runPrinterJob(async () => {
+    const frame = document.createElement('canvas');
+    frame.width = dots(label.w);
+    frame.height = dots(label.h);
+    const ctx = frame.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, frame.width, frame.height);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(3, 3, frame.width - 6, frame.height - 6);
+    ctx.fillStyle = '#000';
+    ctx.font = 'bold 20px Arial';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(10, 10, frame.width - 20, frame.height - 20);
+      ctx.fillStyle = '#000';
+      ctx.fillText(String(i + 1), frame.width / 2, frame.height / 2);
+      await sendRows(canvasToPackedRows(placeOnStrip(frame)));
+    }
+  }, 'Рамки передано. Виміряй зсув.');
+}
+
+function feedPaper(count) {
+  return runPrinterJob(async () => {
+    const blank = new Uint8Array(56);
+    blank.set([0x1d, 0x76, 0x30, 0x00, 0x30, 0x00, 0x01, 0x00], 0);
+    for (let i = 0; i < count; i++) await writeBlePacket(blank);
+  }, 'Папір підсунуто');
+}
+
+async function openX6(device) {
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(X6_SERVICE);
+  const characteristic = await service.getCharacteristic(X6_TX);
+  if (userClosed || device !== x6Device) { device.gatt.disconnect(); return; }
+  x6Tx = characteristic;
+  $('printerInfo').textContent = 'Підключено: ' + (device.name || 'X6 FC');
+  setBluetoothStatus('Підключено до X6 FC', 'ok');
+  $('connectButton').textContent = 'Відключити принтер';
+  setPrinterButtons();
+}
+
+async function reconnectX6(device) {
+  if (reconnecting) return;
+  reconnecting = true;
+  while (!userClosed && device === x6Device && !x6Tx) {
+    try {
+      await openX6(device);
+    } catch (error) {
+      await delay(5000);
+    }
+  }
+  reconnecting = false;
+}
+
+function onX6Disconnected(event) {
+  if (event.target !== x6Device) return;
+  x6Tx = null;
+  setPrinterButtons();
+  $('connectButton').textContent = 'Підключити X6 FC';
+  if (userClosed) return;
+  $('printerInfo').textContent = 'X6 FC — немає з’єднання';
+  setBluetoothStatus('Зв’язок втрачено. Підключаюся знову...', 'error');
+  reconnectX6(event.target);
 }
 
 async function connectX6() {
@@ -761,40 +852,15 @@ async function connectX6() {
     });
 
     x6Device = device;
-    setBluetoothStatus('Пристрій вибрано. Встановлюємо GATT-з’єднання...');
-
-    const server = await device.gatt.connect();
-
-    setBluetoothStatus('З’єднання встановлено. Шукаємо BLE-сервіс...');
-
-    const service = await server.getPrimaryService(X6_SERVICE);
-
-    setBluetoothStatus('Сервіс знайдено. Отримуємо канал друку...');
-
-    x6Tx = await service.getCharacteristic(X6_TX);
-
-    $('printerInfo').textContent = 'Підключено: ' + (device.name || 'X6 FC');
-    setBluetoothStatus('Підключено до X6 FC', 'ok');
-
-    button.textContent = 'Відключити принтер';
-    $('testButton').disabled = false;
-    $('printButton').disabled = !selectedProduct;
-
-    device.addEventListener('gattserverdisconnected', () => {
-      x6Tx = null;
-      $('printerInfo').textContent = 'X6 FC — немає з’єднання';
-      setBluetoothStatus('Принтер відключено', 'error');
-      button.textContent = 'Підключити X6 FC';
-      $('testButton').disabled = true;
-      $('printButton').disabled = true;
-    });
-
+    userClosed = false;
+    device.addEventListener('gattserverdisconnected', onX6Disconnected);
+    setBluetoothStatus('Пристрій вибрано. Встановлюємо з’єднання...');
+    await openX6(device);
     showMessage('Bluetooth-з’єднання з X6 FC встановлено.');
 
   } catch (error) {
     console.error('X6 connection error:', error);
     x6Tx = null;
-    x6Device = null;
     setBluetoothStatus(
       'Помилка підключення: ' + error.name + ' — ' + error.message,
       'error'
@@ -802,42 +868,31 @@ async function connectX6() {
     showMessage('Не вдалося підключити X6 FC: ' + error.message, true);
   } finally {
     button.disabled = false;
+    setPrinterButtons();
   }
 }
 
 function disconnectX6() {
+  userClosed = true;
   if (x6Device && x6Device.gatt && x6Device.gatt.connected) {
     x6Device.gatt.disconnect();
   }
-
   x6Tx = null;
   $('connectButton').textContent = 'Підключити X6 FC';
-  $('testButton').disabled = true;
-  $('printButton').disabled = true;
+  setPrinterButtons();
   setBluetoothStatus('Принтер відключено');
 }
 
-async function testPrint() {
-  if (!x6Tx) return;
-
-  try {
-    $('testButton').disabled = true;
-
+function testPrint() {
+  return runPrinterJob(async () => {
     const manufacture = new Date();
     const expiry = new Date(manufacture.getTime() + 24 * 3600000);
-
     await sendLabel(
       { name: 'WOG LABEL TEST', term: 24, unit: 'години' },
       manufacture,
       expiry
     );
-
-    showMessage('Дані тестової етикетки передано Bluetooth. Фізичний друк не підтверджено.');
-  } catch (error) {
-    showMessage('Помилка тестового друку: ' + error.message, true);
-  } finally {
-    $('testButton').disabled = !x6Tx;
-  }
+  }, 'Дані тестової етикетки передано. Перевір друк.');
 }
 
 async function startPrint() {
@@ -850,6 +905,8 @@ async function startPrint() {
     return;
   }
 
+  refreshNow();
+  const product = selectedProduct;
   const calculated = calculateExpiry();
   if (!calculated) {
     showMessage('Перевір дату та час виготовлення.', true);
@@ -859,7 +916,8 @@ async function startPrint() {
   printing = true;
   stopRequested = false;
 
-  $('printButton').disabled = true;
+  setPrinterButtons();
+  $('progressBar').style.width = '0';
   $('stopButton').hidden = false;
   $('printProgress').textContent = 'Починаємо друк...';
 
@@ -877,7 +935,7 @@ async function startPrint() {
         'Друк етикетки ' + (i + 1) + ' з ' + quantity;
 
       await sendLabel(
-        selectedProduct,
+        product,
         calculated.manufacture,
         calculated.expiry
       );
@@ -905,10 +963,10 @@ async function startPrint() {
     try {
       await jsonp('saveHistory', {
         operationId,
-        name: selectedProduct.name,
-        type: selectedProduct.type,
-        term: String(selectedProduct.term),
-        unit: selectedProduct.unit,
+        name: product.name,
+        type: product.type,
+        term: String(product.term),
+        unit: product.unit,
         manufactureDate: toLocalInputValue(calculated.manufacture).slice(0, 10),
         manufactureTime: formatTime(calculated.manufacture),
         expiryDate: toLocalInputValue(calculated.expiry).slice(0, 10),
@@ -929,7 +987,9 @@ async function startPrint() {
 
     printing = false;
     $('stopButton').hidden = true;
-    $('printButton').disabled = !x6Tx || !selectedProduct;
+    manualTime = false;
+    refreshNow();
+    setPrinterButtons();
   }
 }
 
@@ -999,7 +1059,14 @@ document.querySelectorAll('.filter').forEach(button => {
 });
 
 $('search').addEventListener('input', renderProducts);
-$('manufacture').addEventListener('change', calculateExpiry);
+$('manufacture').addEventListener('input', () => {
+  manualTime = true;
+  calculateExpiry();
+});
+$('nowButton').addEventListener('click', () => {
+  manualTime = false;
+  refreshNow();
+});
 $('quantity').addEventListener('change', () => {
   const value = Math.max(1, Math.min(100, Number($('quantity').value) || 1));
   $('quantity').value = value;
@@ -1015,12 +1082,58 @@ $('testButton').addEventListener('click', testPrint);
 $('printButton').addEventListener('click', startPrint);
 $('stopButton').addEventListener('click', () => {
   stopRequested = true;
-  $('printProgress').textContent = 'Зупиняємо після поточного рядка...';
+  $('printProgress').textContent = 'Зупиняємо після поточної етикетки...';
 });
 $('refreshHistory').addEventListener('click', loadHistory);
 
-// Початкові значення
-$('manufacture').value = toLocalInputValue(new Date());
+// Поточний час, якщо оператор не змінив його вручну
+function refreshNow() {
+  if (!manualTime) $('manufacture').value = toLocalInputValue(new Date());
+  calculateExpiry();
+}
+setInterval(() => { if (!printing) refreshNow(); }, 15000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !printing) refreshNow();
+});
+
+// Налаштування етикетки
+const LIMITS = { w: [20, 48], h: [12, 40], gap: [0, 10], shift: [-14, 14] };
+const FIELDS = { w: 'labelW', h: 'labelH', gap: 'labelGap', shift: 'labelShift' };
+
+function showLabelSettings() {
+  Object.entries(FIELDS).forEach(([key, id]) => { $(id).value = label[key]; });
+  const preset = label.w + 'x' + label.h;
+  $('preset').value = ['24x14', '26x16'].includes(preset) ? preset : 'custom';
+}
+
+function saveLabelSettings() {
+  Object.entries(LIMITS).forEach(([key, [min, max]]) => {
+    const value = Number(label[key]);
+    label[key] = Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
+  });
+  try { localStorage.setItem('wogLabel', JSON.stringify(label)); } catch (e) {}
+  showLabelSettings();
+  calculateExpiry();
+}
+
+$('preset').addEventListener('change', () => {
+  if ($('preset').value === 'custom') return;
+  [label.w, label.h] = $('preset').value.split('x').map(Number);
+  saveLabelSettings();
+});
+Object.entries(FIELDS).forEach(([key, id]) => {
+  $(id).addEventListener('change', () => {
+    label[key] = $(id).value;
+    saveLabelSettings();
+  });
+});
+$('frameButton').addEventListener('click', printFrames);
+document.querySelectorAll('.feed').forEach(button => {
+  button.addEventListener('click', () => feedPaper(Number(button.dataset.dots)));
+});
+
+saveLabelSettings();
+refreshNow();
 loadProducts();
 </script>
 </body>
